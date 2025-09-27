@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NERF Shooting Game</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #1e1e1e;
+      font-family: Arial, sans-serif;
+      color: white;
+      text-align: center;
+    }
+    #gameCanvas {
+      display: block;
+      margin: 0 auto;
+      background: url("https://i.ibb.co/G2CzFZC/nerf-bg.jpg") no-repeat center/cover;
+      border: 4px solid orange;
+    }
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div id="score">Score: 0</div>
+  <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let bullets = [];
+    let targets = [];
+    let score = 0;
+
+    class Bullet {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.radius = 5;
+        this.speed = 7;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = "orange";
+        ctx.fill();
+        ctx.closePath();
+      }
+      update() {
+        this.y -= this.speed;
+        this.draw();
+      }
+    }
+
+    class Target {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.size = 40;
+        this.speed = 2;
+      }
+      draw() {
+        ctx.fillStyle = "red";
+        ctx.fillRect(this.x, this.y, this.size, this.size);
+      }
+      update() {
+        this.y += this.speed;
+        this.draw();
+      }
+    }
+
+    function spawnTarget() {
+      const x = Math.random() * (canvas.width - 40);
+      targets.push(new Target(x, 0));
+    }
+
+    function update() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      bullets.forEach((bullet, bulletIndex) => {
+        bullet.update();
+
+        // remove bullet if off screen
+        if (bullet.y < 0) bullets.splice(bulletIndex, 1);
+      });
+
+      targets.forEach((target, targetIndex) => {
+        target.update();
+
+        // remove target if off screen
+        if (target.y > canvas.height) targets.splice(targetIndex, 1);
+
+        // collision detection
+        bullets.forEach((bullet, bulletIndex) => {
+          if (
+            bullet.x > target.x &&
+            bullet.x < target.x + target.size &&
+            bullet.y > target.y &&
+            bullet.y < target.y + target.size
+          ) {
+            targets.splice(targetIndex, 1);
+            bullets.splice(bulletIndex, 1);
+            score += 10;
+            document.getElementById("score").innerText = "Score: " + score;
+          }
+        });
+      });
+
+      requestAnimationFrame(update);
+    }
+
+    // shoot with space
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        bullets.push(new Bullet(canvas.width / 2, canvas.height - 30));
+      }
+    });
+
+    setInterval(spawnTarget, 1500);
+    update();
+  </script>
+</body>
+</html>
